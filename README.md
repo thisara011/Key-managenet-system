@@ -6,7 +6,7 @@ The application uses React/TypeScript (`apps/web`), Express/TypeScript (`apps/ap
 
 ## Frontend-only prototype demo
 
-To present the UI without PostgreSQL or the API, run `npm run dev -w @bkms/web` and open `http://localhost:5173`. The GitHub Pages project URL is [https://thisara011.github.io/Key-managenet-system/](https://thisara011.github.io/Key-managenet-system/); the Pages workflow publishes the frontend-only demo there. Select one of these accounts on the sign-in screen:
+To present the UI without PostgreSQL or the API, run `npm run dev -w @bkms/web` and open `http://localhost:5173`. The GitHub Pages project URL is [https://thisara011.github.io/Key-managenet-system/](https://thisara011.github.io/Key-managenet-system/); it is published from the `gh-pages` branch. Updates require rebuilding with `VITE_BASE_PATH=/Key-managenet-system/ VITE_DEMO_MODE=true` and manually publishing `apps/web/dist` to that branch. Select one of these accounts on the sign-in screen:
 
 - Handover sender: `DEMOUSER` / `DemoUser123!`
 - Handover recipient: `DEMO002` / `DemoReceiver123!`
