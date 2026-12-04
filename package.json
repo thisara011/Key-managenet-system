@@ -1,0 +1,27 @@
+{
+  "name": "bank-key-management-system",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @bkms/api",
+    "dev:web": "npm run dev -w @bkms/web",
+    "build": "npm run build -w @bkms/api && npm run build -w @bkms/web",
+    "test": "npm run test -w @bkms/api",
+    "db:generate": "npm run db:generate -w @bkms/api",
+    "db:migrate": "npm run db:migrate -w @bkms/api",
+    "db:seed": "npm run db:seed -w @bkms/api",
+    "db:seed:demo": "npm run db:seed:demo -w @bkms/api"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "overrides": {
+    "deepmerge-ts": "^8.0.0",
+    "effect": "^3.22.1",
+    "uuid": "^11.1.1"
+  }
+}

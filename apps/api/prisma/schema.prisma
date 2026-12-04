@@ -1,0 +1,241 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  EMPLOYEE
+  ADMIN
+}
+
+enum AccountStatus {
+  PENDING_APPROVAL
+  ACTIVE
+  REJECTED
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum KeyStatus {
+  ASSIGNED
+  UNASSIGNED
+  PENDING_HANDOVER
+  OVERDUE
+  LOST_MISSING
+  MAINTENANCE
+  INACTIVE
+}
+
+enum TransferStatus {
+  PENDING_TAKEOVER
+  COMPLETED
+  EXPIRED
+  CANCELLED
+}
+
+enum ApprovalStatus {
+  NOT_REQUIRED
+  PENDING
+  APPROVED
+}
+
+model Branch {
+  id          String       @id @default(cuid())
+  code        String       @unique
+  name        String       @unique
+  users       User[]
+  departments Department[]
+  keys        KeyAsset[]
+  createdAt   DateTime     @default(now())
+}
+
+model Department {
+  id        String     @id @default(cuid())
+  name      String
+  branchId  String
+  branch    Branch     @relation(fields: [branchId], references: [id])
+  users     User[]
+  keys      KeyAsset[]
+  createdAt DateTime   @default(now())
+
+  @@unique([branchId, name])
+}
+
+model KeyCategory {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  keys      KeyAsset[]
+  createdAt DateTime   @default(now())
+}
+
+model User {
+  id                    String         @id @default(cuid())
+  fullName              String
+  staffNumber           String         @unique
+  passwordHash          String
+  mustChangePassword    Boolean        @default(false)
+  role                  Role           @default(EMPLOYEE)
+  status                AccountStatus  @default(PENDING_APPROVAL)
+  branchId              String?
+  branch                Branch?        @relation(fields: [branchId], references: [id])
+  departmentId          String?
+  department            Department?    @relation(fields: [departmentId], references: [id])
+  mfaSecretEnc          String?
+  mfaPendingSecretEnc   String?
+  mfaEnabled            Boolean        @default(false)
+  failedLogins          Int            @default(0)
+  lockedUntil           DateTime?
+  lastLoginAt           DateTime?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  sessions              Session[]
+  keysCustodied         KeyAsset[]     @relation("Custodian")
+  sentHandovers         Handover[]     @relation("Sender")
+  receivedHandovers     Handover[]     @relation("Recipient")
+  approvedHandovers     Handover[]     @relation("Approver")
+  notifications         Notification[]
+  accessPermissions     KeyAccessPermission[]
+  custodyRecords        CustodyRecord[]
+  auditRecords          AuditLog[]
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId, expiresAt])
+}
+
+model KeyAsset {
+  id                String       @id @default(cuid())
+  keyCode           String       @unique
+  name              String
+  referenceNumber   String       @unique
+  description       String?
+  qrToken           String       @unique
+  status            KeyStatus    @default(UNASSIGNED)
+  requiresApproval  Boolean      @default(false)
+  branchId          String
+  branch            Branch       @relation(fields: [branchId], references: [id])
+  departmentId      String
+  department        Department   @relation(fields: [departmentId], references: [id])
+  categoryId        String
+  category          KeyCategory  @relation(fields: [categoryId], references: [id])
+  custodianId       String?
+  custodian         User?        @relation("Custodian", fields: [custodianId], references: [id])
+  lastHandoverAt    DateTime?
+  version           Int          @default(0)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  handovers         Handover[]
+  accessPermissions KeyAccessPermission[]
+  custodyRecords    CustodyRecord[]
+}
+
+model KeyAccessPermission {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  keyId     String
+  key       KeyAsset @relation(fields: [keyId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, keyId])
+}
+
+model Handover {
+  id                 String         @id @default(cuid())
+  keyId              String
+  key                KeyAsset       @relation(fields: [keyId], references: [id])
+  senderId           String
+  sender             User           @relation("Sender", fields: [senderId], references: [id])
+  recipientId        String
+  recipient          User           @relation("Recipient", fields: [recipientId], references: [id])
+  approverId         String?
+  approver           User?          @relation("Approver", fields: [approverId], references: [id])
+  status             TransferStatus @default(PENDING_TAKEOVER)
+  approvalStatus     ApprovalStatus @default(NOT_REQUIRED)
+  remarks            String?
+  approvalReason     String?
+  cancellationReason String?
+  initiatedAt        DateTime       @default(now())
+  expiresAt          DateTime
+  approvedAt         DateTime?
+  completedAt        DateTime?
+  expiredAt          DateTime?
+  reminderSentAt     DateTime?
+  cancelledAt        DateTime?
+  durationSeconds    Int?
+  createdAt          DateTime       @default(now())
+
+  @@index([keyId, status])
+  @@index([recipientId, status])
+  @@index([expiresAt, status])
+}
+
+model CustodyRecord {
+  id        String    @id @default(cuid())
+  keyId     String
+  key       KeyAsset  @relation(fields: [keyId], references: [id])
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
+  handoverId String?  @unique
+
+  @@index([keyId, endedAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model AuditChain {
+  id       Int    @id
+  lastHash String @default("GENESIS")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String
+  targetType String
+  targetId   String?
+  beforeJson String?
+  afterJson  String?
+  reason     String?
+  ipAddress  String?
+  userAgent  String?
+  prevHash   String   @unique
+  hash       String   @unique
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
+}
+
+model SystemSetting {
+  id                       Int      @id @default(1)
+  sessionTimeoutMinutes    Int      @default(480)
+  reminderThresholdSeconds Int      @default(60)
+  maxLoginFailures         Int      @default(5)
+  updatedAt                DateTime @default(now()) @updatedAt
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Bank Key Management System",
+  "short_name": "BKMS",
+  "description": "Secure physical key custody tracking",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f8f5",
+  "theme_color": "#102d32",
+  "icons": [{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
