@@ -1,6 +1,7 @@
 const CACHE = 'bkms-static-v1';
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(['/','/icon.svg','/manifest.webmanifest'])));
+  const basePath = new URL('./', self.location.href).pathname;
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll([basePath, `${basePath}icon.svg`, `${basePath}manifest.webmanifest`])));
   self.skipWaiting();
 });
 self.addEventListener('activate', (event) => {

@@ -1,19 +1,22 @@
 const demoUserStorageKey = 'bkms-demo-user';
+const demoEnabled = import.meta.env.DEV || import.meta.env.VITE_DEMO_MODE === 'true';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public code?: string) { super(message); }
 }
 
-export function isDemoMode() { return import.meta.env.DEV && Boolean(localStorage.getItem(demoUserStorageKey)); }
+export function isDemoMode() { return demoEnabled && Boolean(localStorage.getItem(demoUserStorageKey)); }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const method = (init.method || 'GET').toUpperCase();
-  if (import.meta.env.DEV) {
+  if (demoEnabled) {
     const { demoData, demoMutation, getDemoUser, getDemoUserById } = await import('./demo');
     const activeDemoUser = getDemoUserById(localStorage.getItem(demoUserStorageKey));
 
+    if (path === '/meta/public') return demoData(path, activeDemoUser) as T;
+
     if (path === '/auth/me') {
-      if (activeDemoUser) return { user: activeDemoUser } as T;
+      return { user: activeDemoUser } as T;
     }
 
     if (path === '/auth/login' && method === 'POST' && typeof init.body === 'string') {
@@ -23,9 +26,10 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
         localStorage.setItem(demoUserStorageKey, user.id);
         return { user } as T;
       }
+      throw new ApiError(401, 'Invalid staff number or password.', 'INVALID_CREDENTIALS');
     }
 
-    if (path === '/auth/logout' && activeDemoUser) {
+    if (path === '/auth/logout') {
       localStorage.removeItem(demoUserStorageKey);
       return {} as T;
     }
@@ -37,6 +41,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       }
       throw new ApiError(400, 'The demo supports starting and accepting handovers only. Other changes are not saved.', 'DEMO_ACTION_UNSUPPORTED');
     }
+
+    if (path === '/auth/register' || path.startsWith('/auth/password/')) {
+      throw new ApiError(400, 'Registration and password recovery are unavailable in the static demo.', 'DEMO_ACTION_UNSUPPORTED');
+    }
+    throw new ApiError(401, 'Sign in with one of the demo accounts to continue.', 'DEMO_SIGN_IN_REQUIRED');
   }
 
   const headers = new Headers(init.headers);
@@ -60,7 +69,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export async function resetDemoData() {
-  if (!import.meta.env.DEV) return;
+  if (!demoEnabled) return;
   const { resetDemoState } = await import('./demo');
   resetDemoState();
 }

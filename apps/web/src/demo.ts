@@ -279,15 +279,17 @@ export function getDemoUserById(id: string | null): User | null {
   return users.find((user) => user.id === id) || null;
 }
 
-export function demoData(path: string, user: User): unknown {
+export function demoData(path: string, user: User | null): unknown {
   const url = new URL(path, window.location.origin);
   const state = loadState();
   expirePendingHandovers(state);
+  if (url.pathname === '/meta/public') return publicMeta;
+  if (!user) throw new Error('Sign in with a demo account to continue.');
+
   const handoverRecords = [...state.handovers].sort((a, b) => Date.parse(b.initiatedAt) - Date.parse(a.initiatedAt));
   const handovers = handoverRecords.map((record) => handoverView(record, state));
   const currentKeys = keys.map((key) => keyView(key.id, state));
 
-  if (url.pathname === '/meta/public') return publicMeta;
   if (url.pathname === '/keys') return { keys: currentKeys };
   if (url.pathname === '/handovers') {
     return { handovers: user.role === 'ADMIN' ? handovers : handovers.filter((item) => item.senderId === user.id || item.recipientId === user.id) };

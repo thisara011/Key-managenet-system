@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, LockKeyhole, ShieldCheck, Smartphone } from 'lucide-react';
-import { ApiError, post } from './api';
+import { ApiError, isDemoMode, post } from './api';
 import { useData } from './hooks';
 import type { DemoAccounts } from './demo';
 import type { PublicMeta, User } from './types';
@@ -23,9 +23,10 @@ export default function Auth({ onLogin, flash }: { onLogin: (user: User) => void
   const [resetRequested, setResetRequested] = useState(false);
   const [demoAccounts, setDemoAccounts] = useState<DemoAccounts | null>(null);
   const meta = useData<PublicMeta>('/meta/public');
+  const demoBuild = import.meta.env.VITE_DEMO_MODE === 'true';
 
   useEffect(() => {
-    if (import.meta.env.DEV) void import('./demo').then(({ demoAccounts: accounts }) => setDemoAccounts(accounts));
+    if (import.meta.env.DEV || demoBuild) void import('./demo').then(({ demoAccounts: accounts }) => setDemoAccounts(accounts));
   }, []);
 
   function switchMode(next: 'login' | 'register') { setMode(next); setError(''); setRegistered(false); setMfaNeeded(false); }
@@ -82,7 +83,7 @@ export default function Auth({ onLogin, flash }: { onLogin: (user: User) => void
         <button className="button button-primary auth-submit" type="submit" disabled={busy || (mode === 'register' && (meta.loading || Boolean(meta.error)))}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in securely' : 'Submit registration'}<ArrowRight size={18} /></button>
       </form>}
       {!registered && <div className="auth-switch">{mode === 'login' ? 'New employee?' : 'Already approved?'} <button onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}>{mode === 'login' ? 'Request access' : 'Sign in'}</button></div>}
-      {import.meta.env.DEV && demoAccounts && mode === 'login' && !registered && <div className="demo-login-section"><div><strong>Prototype demo accounts</strong><small>Handover sender, recipient, and administrator</small></div><div className="demo-login-buttons"><button type="button" onClick={() => useDemo(demoAccounts.sender)}>Sender demo <small>{demoAccounts.sender.staffNumber} / {demoAccounts.sender.password}</small></button><button type="button" onClick={() => useDemo(demoAccounts.recipient)}>Recipient demo <small>{demoAccounts.recipient.staffNumber} / {demoAccounts.recipient.password}</small></button><button type="button" onClick={() => useDemo(demoAccounts.admin)}>Admin demo <small>{demoAccounts.admin.staffNumber} / {demoAccounts.admin.password}</small></button></div></div>}
+      {(import.meta.env.DEV || demoBuild || isDemoMode()) && demoAccounts && mode === 'login' && !registered && <div className="demo-login-section"><div><strong>Prototype demo accounts</strong><small>Handover sender, recipient, and administrator</small></div><div className="demo-login-buttons"><button type="button" onClick={() => useDemo(demoAccounts.sender)}>Sender demo <small>{demoAccounts.sender.staffNumber} / {demoAccounts.sender.password}</small></button><button type="button" onClick={() => useDemo(demoAccounts.recipient)}>Recipient demo <small>{demoAccounts.recipient.staffNumber} / {demoAccounts.recipient.password}</small></button><button type="button" onClick={() => useDemo(demoAccounts.admin)}>Admin demo <small>{demoAccounts.admin.staffNumber} / {demoAccounts.admin.password}</small></button></div></div>}
       {mode === 'login' && !registered && <p className="auth-help">{resetRequested ? 'If your account exists, an administrator will review the request.' : 'Forgot your password?'} <button type="button" className="text-button" onClick={requestRecovery} disabled={busy}>Request a reset</button></p>}
       {mode === 'register' && !registered && <SuccessBox message="Access is granted only after administrator approval." />}
     </div><div className="auth-form-footer">© {new Date().getFullYear()} BKMS <span>·</span> Authorized staff only</div></div>

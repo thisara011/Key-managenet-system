@@ -6,13 +6,13 @@ The application uses React/TypeScript (`apps/web`), Express/TypeScript (`apps/ap
 
 ## Frontend-only prototype demo
 
-To present the UI without PostgreSQL or the API, run `npm run dev -w @bkms/web` and open `http://localhost:5173`. Select one of these accounts on the sign-in screen:
+To present the UI without PostgreSQL or the API, run `npm run dev -w @bkms/web` and open `http://localhost:5173`. The GitHub Pages project URL is [https://thisara011.github.io/Key-managenet-system/](https://thisara011.github.io/Key-managenet-system/); the Pages workflow publishes the frontend-only demo there. Select one of these accounts on the sign-in screen:
 
 - Handover sender: `DEMOUSER` / `DemoUser123!`
 - Handover recipient: `DEMO002` / `DemoReceiver123!`
 - Administrator: `DEMOADMIN` / `DemoAdmin123!`
 
-These are local mock accounts with sample data. Start as the sender, scan the Main Vault Key, and initiate a handover to Amara. Sign out, log in as the recipient, scan the same QR code, and accept. Handover changes are stored only in this browser; other actions are not saved. Use **Reset demo** in the banner to repeat the flow. This is available only in Vite development mode and is not a substitute for real authentication.
+These are mock accounts with sample data, not real bank identities. Start as the sender, scan the Main Vault Key, and initiate a handover to Amara. Sign out, log in as the recipient, scan the same QR code, and accept. Handover changes are stored only in this browser; other actions are not saved. Use **Reset demo** in the banner to repeat the flow. GitHub Pages runs this limited demo without the API; it must not be used for real authentication or key custody.
 
 Use **Open demo QR codes** in the banner to display or print the sample key codes.
 

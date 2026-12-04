@@ -40,7 +40,17 @@ const adminNav = [
   { path: '/admin/settings', label: 'Settings', Icon: Settings2 }
 ];
 
-function currentPath() { return window.location.pathname + window.location.search; }
+function currentPath() {
+  const base = import.meta.env.BASE_URL;
+  const pathname = window.location.pathname.startsWith(base)
+    ? `/${window.location.pathname.slice(base.length)}`
+    : window.location.pathname;
+  return pathname + window.location.search;
+}
+
+function appUrl(path: string) {
+  return `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`;
+}
 
 export default function App() {
   const [user, setUser] = useState<User | null | undefined>(undefined);
@@ -66,7 +76,7 @@ export default function App() {
   useEffect(() => { api<{ user: User | null }>('/auth/me').then((result) => setUser(result.user)).catch(() => setUser(null)); }, []);
 
   function navigate(next: string) {
-    window.history.pushState({}, '', next);
+    window.history.pushState({}, '', appUrl(next));
     setPath(next);
     setMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -129,7 +139,7 @@ export default function App() {
       {menuOpen && <button className="scrim" aria-label="Close menu" onClick={() => setMenuOpen(false)} />}
       <div className="main-column">
         <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-only" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu size={22} /></button><span className="breadcrumb">Workspace <span>/</span> <strong>{title}</strong></span></div><div className="topbar-right"><span className="connection-pill"><span className={demoMode ? 'demo-dot' : online ? 'online-dot' : 'offline-dot'} />{demoMode ? 'Demo data' : online ? 'Connected' : 'Offline'}</span><button className="icon-button" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={19} /> : <Sun size={19} />}</button><button className="icon-button" aria-label="Notifications" onClick={() => navigate('/notifications')}><Bell size={19} /></button><button className="top-avatar" onClick={() => navigate('/profile')} aria-label="Open profile">{initials(user.fullName)}</button></div></header>
-        {demoMode && <div className="demo-banner" role="status">DEMO MODE · Start with the sender, then sign in as the recipient to accept. Handover changes stay local. <a href="/demo-qr.html" target="_blank" rel="noreferrer">Open demo QR codes</a><button type="button" className="demo-reset" onClick={() => void resetDemo()}>Reset demo</button></div>}
+        {demoMode && <div className="demo-banner" role="status">DEMO MODE · Start with the sender, then sign in as the recipient to accept. Handover changes stay local. <a href={appUrl('/demo-qr.html')} target="_blank" rel="noreferrer">Open demo QR codes</a><button type="button" className="demo-reset" onClick={() => void resetDemo()}>Reset demo</button></div>}
         {!online && <div className="offline-banner">You are offline. Key handovers need an active connection to the bank server.</div>}
         {user.mustChangePassword ? <div className="setup-banner"><ShieldCheck size={18} /> Change your temporary password to continue.</div> : user.mfaSetupRequired && <div className="setup-banner"><ShieldCheck size={18} /> Set up multi-factor authentication to use the administrator workspace.</div>}
         <main className="page-content">{content}</main>
