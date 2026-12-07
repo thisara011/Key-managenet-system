@@ -16,7 +16,7 @@ export interface AuditInput {
 // The singleton row is locked before reading its previous hash. Every write is
 // serialized into one chain and committed with the business mutation.
 export async function appendAudit(tx: Prisma.TransactionClient, input: AuditInput): Promise<void> {
-  await tx.$queryRaw`SELECT pg_advisory_xact_lock(89374120)`;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(89374120)`;
   await tx.auditChain.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} });
   const chain = await tx.auditChain.findUniqueOrThrow({ where: { id: 1 } });
   const createdAt = new Date();
