@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { app } from '../src/app.js';
 import { prisma } from '../src/db.js';
-import { encryptSecret, hashPassword, newToken, newTotpSecret, sessionHash, totp } from '../src/security.js';
+import { encryptSecret, hashPassword, newToken, newTotpSecret, sessionHash, totp, verifyPassword } from '../src/security.js';
 
 const enabled = process.env.BKMS_INTEGRATION_TEST === '1';
 
@@ -118,9 +118,12 @@ test('custody transfer enforces QR, recipient, expiry, and independent approval'
   assert.equal(reset.status, 200);
   const temporaryPassword = reset.body.temporaryPassword as string;
   assert(temporaryPassword.length >= 12);
+  const resetEmployee = await prisma.user.findUniqueOrThrow({ where: { id: recipient.id }, select: { staffNumber: true, passwordHash: true } });
+  assert.equal(resetEmployee.staffNumber, recipient.staffNumber);
+  assert.equal(await verifyPassword(temporaryPassword, resetEmployee.passwordHash), true, 'Reset password must match the persisted hash');
   assert.equal(await prisma.session.count({ where: { userId: recipient.id } }), 0);
   const login = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { Origin: 'http://localhost:5173', 'Content-Type': 'application/json' }, body: JSON.stringify({ staffNumber: recipient.staffNumber, password: temporaryPassword }) });
-  assert.equal(login.status, 200);
+  assert.equal(login.status, 200, `Temporary-password login failed: ${JSON.stringify(await login.clone().json())}`);
   assert.equal(((await login.json()) as Record<string, any>).user.mustChangePassword, true);
   const newCookie = login.headers.get('set-cookie')?.split(';')[0];
   assert(newCookie);
