@@ -19,7 +19,7 @@ test('custody transfer enforces QR, recipient, expiry, and independent approval'
   const category = await prisma.keyCategory.create({ data: { name: `Vault ${suffix}` } });
   const passwordHash = await hashPassword('ExamplePassword123!');
   async function employee(name: string, role: 'EMPLOYEE' | 'ADMIN' = 'EMPLOYEE') {
-    return prisma.user.create({ data: { fullName: name, staffNumber: `${name.replaceAll(' ', '').toUpperCase()}${suffix}`, passwordHash, role, status: 'ACTIVE', branchId: branch.id, departmentId: department.id, mfaEnabled: role === 'ADMIN' } });
+    return prisma.user.create({ data: { fullName: name, staffNumber: `${name.replaceAll(' ', '').toUpperCase()}${suffix.toUpperCase()}`, passwordHash, role, status: 'ACTIVE', branchId: branch.id, departmentId: department.id, mfaEnabled: role === 'ADMIN' } });
   }
   const sender = await employee('Sender');
   const recipient = await employee('Recipient');
