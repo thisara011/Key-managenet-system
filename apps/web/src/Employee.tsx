@@ -107,7 +107,7 @@ function parseQrToken(raw: string) {
 }
 
 export function ScanPage({ initialCode }: { initialCode: string }) {
-  const { user, flash, navigate } = useApp();
+  const { flash, navigate } = useApp();
   const [manual, setManual] = useState(initialCode);
   const [scanToken, setScanToken] = useState('');
   const [key, setKey] = useState<KeyAsset | null>(null);
@@ -115,9 +115,7 @@ export function ScanPage({ initialCode }: { initialCode: string }) {
   const [pending, setPending] = useState<Handover | null>(null);
   const [employees, setEmployees] = useState<User[]>([]);
   const [recipientId, setRecipientId] = useState('');
-  const [remarks, setRemarks] = useState('');
   const [confirmPhysical, setConfirmPhysical] = useState(false);
-  const [cancelReason, setCancelReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -162,7 +160,7 @@ export function ScanPage({ initialCode }: { initialCode: string }) {
   async function initiate(event: FormEvent) {
     event.preventDefault(); if (!key || !recipientId || !confirmPhysical) return;
     setBusy(true); setError('');
-    try { await post('/handovers', { keyId: key.id, recipientId, scanToken, remarks: remarks.trim() || undefined }); flash('Handover started. The recipient has five minutes to scan and accept.'); await lookup(scanToken); }
+    try { await post('/handovers', { keyId: key.id, recipientId, scanToken }); flash('Handover started. The recipient has five minutes to scan and accept.'); await lookup(scanToken); }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not start handover.'); }
     finally { setBusy(false); }
   }
@@ -173,26 +171,16 @@ export function ScanPage({ initialCode }: { initialCode: string }) {
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not accept handover.'); await lookup(scanToken); }
     finally { setBusy(false); }
   }
-  async function cancel() {
-    if (!pending || !cancelReason.trim()) return;
-    setBusy(true); setError('');
-    try { await post(`/handovers/${pending.id}/cancel`, { reason: cancelReason.trim() }); flash('Handover cancelled. Custody remains with you.'); await lookup(scanToken); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not cancel handover.'); }
-    finally { setBusy(false); }
-  }
-
-  const isSender = pending?.senderId === user.id;
   return <><PageHead eyebrow="VERIFY PHYSICAL KEY" title="Scan QR code" description="Scan the QR label attached to the physical key. Your account and bank permissions are checked by the server." />
     <div className="scan-layout"><div className="scan-main"><Panel className="scan-panel"><div className="scanner-illustration"><span className="scanner-corner corner-tl" /><span className="scanner-corner corner-tr" /><span className="scanner-corner corner-bl" /><span className="scanner-corner corner-br" />{cameraOpen ? <video ref={videoRef} autoPlay muted playsInline aria-label="Camera QR scanner" /> : <div><QrCode size={67} strokeWidth={1.25} /><span>Point your camera at a key QR code</span></div>}</div><div className="scanner-actions">{cameraOpen ? <button className="button button-outline" onClick={closeCamera}><X size={18} /> Close camera</button> : <button className="button button-primary" onClick={openCamera}><Camera size={18} /> Open camera scanner</button>}</div><div className="divider-label"><span>or enter code manually</span></div><form onSubmit={(event) => { event.preventDefault(); void lookup(parseQrToken(manual)); }} className="manual-form"><input aria-label="QR code" placeholder="BKMS:…" value={manual} onChange={(event) => setManual(event.target.value)} /><button className="button button-outline" disabled={busy || !manual.trim()} type="submit">Verify key</button></form><p className="scan-note"><ShieldCheck size={16} /> A QR code identifies a key. It does not grant permission to transfer it.</p></Panel>
       {error && <ErrorBox message={error} />}{busy && !key && <Loading label="Verifying key" />}
       {key && <Panel title="Verified key" subtitle="Details from the bank server" className="verified-panel"><div className="verified-key-head"><span className="key-row-icon large"><KeyRound size={26} /></span><div><h3>{key.name}</h3><p>{key.keyCode} · {key.category?.name || 'Key'}</p></div><Status value={pending ? 'PENDING_TAKEOVER' : key.status} /></div><div className="detail-grid"><div><span>Branch</span><strong>{key.branch?.name || '—'}</strong></div><div><span>Department</span><strong>{key.department?.name || '—'}</strong></div><div><span>Current custodian</span><strong>{key.custodian?.fullName || 'Unassigned'}</strong></div><div><span>Staff number</span><strong>{key.custodian?.staffNumber || '—'}</strong></div></div>
         {pending && <div className="pending-details"><div className="pending-details-top"><strong>Pending handover</strong><Countdown expiresAt={pending.expiresAt} /></div><div className="detail-grid"><div><span>From</span><strong>{pending.sender?.fullName || 'Custodian'}</strong></div><div><span>To</span><strong>{pending.recipient?.fullName || 'Recipient'}</strong></div><div><span>Started</span><strong>{localDate(pending.initiatedAt)}</strong></div><div><span>Approval</span><strong>{titleCase(pending.approvalStatus || 'Not required')}</strong></div></div></div>}
-        {action === 'handover' && !pending && <form className="action-form" onSubmit={initiate}><h3>Hand over this key</h3><p>Select the authorized employee who will physically receive it.</p><Field htmlFor="recipient" label="Receiving employee"><select id="recipient" value={recipientId} onChange={(event) => setRecipientId(event.target.value)} required><option value="">Select recipient</option>{employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.fullName} · {employee.staffNumber}</option>)}</select></Field>{employees.length === 0 && <p className="form-note">No eligible recipients are available for this key. Contact your administrator.</p>}<Field htmlFor="remarks" label="Remarks (optional)"><textarea id="remarks" rows={3} value={remarks} onChange={(event) => setRemarks(event.target.value)} placeholder="Relevant handover details" /></Field><label className="checkbox-row"><input type="checkbox" checked={confirmPhysical} onChange={(event) => setConfirmPhysical(event.target.checked)} /> I confirm this handover represents an actual physical key exchange.</label><button className="button button-primary" type="submit" disabled={busy || !recipientId || !confirmPhysical}>Start five-minute handover <ArrowRight size={17} /></button></form>}
+        {action === 'handover' && !pending && <form className="action-form" onSubmit={initiate}><h3>Hand over this key</h3><p>Select the authorized member who will take responsibility for this key.</p><Field htmlFor="recipient" label="Responsible receiving member"><select id="recipient" value={recipientId} onChange={(event) => setRecipientId(event.target.value)} required><option value="">Select responsible member</option>{employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.fullName} · {employee.staffNumber}</option>)}</select></Field>{employees.length === 0 && <p className="form-note">No eligible recipients are available for this key. Contact your administrator.</p>}<label className="checkbox-row"><input type="checkbox" checked={confirmPhysical} onChange={(event) => setConfirmPhysical(event.target.checked)} /> I confirm this handover represents an actual physical key exchange.</label><button className="button button-primary" type="submit" disabled={busy || !recipientId || !confirmPhysical}>Start five-minute handover <ArrowRight size={17} /></button></form>}
         {action === 'takeover' && pending && <div className="action-form"><h3>Take over this key</h3><p>Confirm only after you physically receive this exact key from {pending.sender?.fullName || 'the current custodian'}.</p><label className="checkbox-row"><input type="checkbox" checked={confirmPhysical} onChange={(event) => setConfirmPhysical(event.target.checked)} /> I have physically received this key and verified its QR label.</label><button className="button button-primary" disabled={busy || !confirmPhysical} onClick={accept}><Check size={18} /> Take over key</button></div>}
-        {isSender && pending && <div className="action-form cancel-form"><h3>Cancel pending handover</h3><Field htmlFor="cancel-reason" label="Cancellation reason"><input id="cancel-reason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} placeholder="Reason for cancellation" /></Field><button className="button button-danger-outline" disabled={busy || !cancelReason.trim()} onClick={cancel}>Cancel handover</button></div>}
-        {action === 'none' && !isSender && <div className="info-callout"><ShieldAlert size={18} /><span>No transfer action is available for your account and this key right now.</span></div>}
+        {action === 'none' && <div className="info-callout"><ShieldAlert size={18} /><span>No transfer action is available for your account and this key right now.</span></div>}
       </Panel>}
-    </div><div className="scan-side"><div className="help-card"><div className="help-card-icon"><CircleHelp size={21} /></div><h3>How it works</h3><ol><li>Scan the QR label on the physical key.</li><li>Review the key and current custodian.</li><li>Confirm the handover or takeover while online.</li></ol><p>Only the current custodian can hand over. Only the named recipient can accept within five minutes.</p></div></div></div>
+    </div></div>
   </>;
 }
 

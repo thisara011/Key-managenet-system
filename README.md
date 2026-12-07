@@ -37,7 +37,7 @@ Employees can request password recovery from the sign-in screen. An MFA-enrolled
 Administrators can adjust session lifetime, reminder timing, and login lockout threshold in Settings. The five-minute handover deadline remains fixed by the custody policy in this build.
 The Analytics page shows daily, weekly, and monthly handover outcomes, movements by branch and department, frequently transferred keys, average takeover duration, and current employee custody.
 
-Employees can report a key missing from **My keys**, with an incident reason. Administrators can change a key's operational status from **Key inventory**, also with a reason. Missing and overdue changes notify the relevant users and appear in the audit trail.
+Administrators can change a key's operational status from **Key inventory**, including marking it missing, with a reason. Missing and overdue changes notify the relevant users and appear in the audit trail.
 
 For a production build, run `npm --workspace @bkms/api run build` and `npm --workspace @bkms/web run build`. The API's `start` script serves the compiled backend. Serve the web build over HTTPS and route `/api` to the backend.
 
