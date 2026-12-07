@@ -24,6 +24,8 @@ test('TOTP accepts the current and adjacent time step only', () => {
 test('encrypted MFA secrets reject altered ciphertext', () => {
   const encrypted = encryptSecret('JBSWY3DPEHPK3PXP');
   assert.equal(decryptSecret(encrypted), 'JBSWY3DPEHPK3PXP');
-  const tampered = encrypted.slice(0, -1) + (encrypted.endsWith('A') ? 'B' : 'A');
+  const [iv, tag, payload] = encrypted.split('.');
+  assert(iv && tag && payload);
+  const tampered = `${iv}.${tag[0] === 'A' ? 'B' : 'A'}${tag.slice(1)}.${payload}`;
   assert.throws(() => decryptSecret(tampered));
 });
